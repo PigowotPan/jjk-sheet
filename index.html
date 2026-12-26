@@ -621,7 +621,7 @@ const DO = {
   copy(a) { copy(a); }, copysheet() { copy(sheetText(C()), 'Sheet copied'); }, copygrowth() { copy(growthText(C()), 'Growth copied'); },
   death(a) { const n = +a; act(c => { if (n === 20) { c.now.hp = calc(c).hp - 1; c.now.ok = c.now.bad = 0; } else if (n >= 10) c.now.ok++; else c.now.bad = Math.min(3, c.now.bad + (n === 1 ? 2 : 1)); }); if (n === 20) say('Back up with 1 HP.'); },
   hurt() { const n = field('hpn'); if (n > 0) act(c => { const b = calc(c); c.now.hp = Math.min(b.hp, c.now.hp + n); }); else say('Type how much damage first.'); },
-  hit() { const n = field('hpn'); if (!(n > 0)) return say('Type how much the hit does first.'); const off = Math.min(calc(C()).tough, Math.floor(n / 2)); act(c => { c.now.hp = Math.min(calc(c).hp, c.now.hp + n - off); }); say(`Toughness took off ${off}. You lose ${n - off} HP.`); },
+  hit() { const n = field('hpn'); if (!(n > 0)) return say('Type how much the hit does first.'); const off = Math.min(calc(C()).tough, n); act(c => { c.now.hp = Math.min(calc(c).hp, c.now.hp + n - off); }); say(n > off ? `Toughness took off ${off}. You lose ${n - off} HP.` : 'Your Toughness took all of it. You lose nothing.'); },
   reinset() { const c = C(), b = calc(c), d = plan(c, b); if (total(d.held) > b.circ) return say('That is more than you can circulate. Lower one.'); const x = clone(c); x.rein = { ...d.held }; const y = calc(x), more = y.lock - b.lock; if (more > 0 && b.pool - c.now.ce < more) return say(`You need ${more} CE to lock, and you have ${b.pool - c.now.ce}.`);
     draft = null; act(c => { c.rein = { ...d.held }; if (more < 0) c.now.ce -= more; }); say(total(d.held) ? `Set. ${y.lock} CE is locked.` : 'Reinforcement is off.'); },
   reinback() { draft = null; draw(); },
