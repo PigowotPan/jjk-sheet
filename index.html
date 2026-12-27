@@ -4670,7 +4670,7 @@ globalThis.GEAR = { page, lines:linesOf, acts,
 // ---------- enemies on the DM's page: making them, their sheets, and what they have left in a fight ----------
 {
 const SETK = 'jjk-foe-set', solo = !!document.getElementById('foes'); // solo: this page is a file with characters in it (the DM's own), not the site
-let set = { kind:'', idea:'', how:'proper', L:'', n:1, times:1, off:[], mates:5, avg:90, seen:[] }, draft = null, at = '', find = '', last = null, back = null, pickAt = new Map(), fold = null, help = null;
+let set = { kind:'', idea:'', how:'proper', L:'', n:1, times:1, off:[], on:[], mates:5, avg:90, seen:[] }, draft = null, at = '', find = '', last = null, back = null, pickAt = new Map(), fold = null, help = null;
 try { const v = JSON.parse(localStorage.getItem(SETK)); if (v && typeof v === 'object') for (const k in set) if (typeof v[k] === typeof set[k] && Array.isArray(v[k]) === Array.isArray(set[k])) set[k] = v[k]; } catch {}
 const keepSet = () => { try { localStorage.setItem(SETK, JSON.stringify(set)); } catch {} }, whole = (v, lo, hi, z) => { const n = Math.trunc(num(v, NaN)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : z; };
 
@@ -4691,7 +4691,8 @@ function change(f, edit, text, same) { const was = f, g = foeClean({ ...f, ...ed
 const body1 = f => Math.min(f.now.length - 1, pickAt.get(f.id) ?? 0), touch = (f, i, edit, text) => change(f, f => ({ now:f.now.map((n, j) => j === i ? { ...n, ...edit(n) } : n) }), text, true); // one body of it
 
 // ----- who fights. Without players: as many as the DM says, of that Level
-let teamAt = '', teamIs = []; const near1 = all => { const l = all.filter(([k]) => !set.off.includes(k)); return l.length ? l : all; };
+let teamAt = '', teamIs = []; // who fights: everybody who isn't switched off. A sheet without its six scores only when the DM switches it on
+const near1 = all => { const l = all.filter(([k]) => !set.off.includes(k)), m = l.filter(([k, x]) => started(x.c) || set.on.includes(k)); return m.length ? m : l.length ? l : all; };
 function team(all) { const l = near1(all), key = l.length ? l.map(([k, x]) => `${k}@${x.at}@${x.c.gear.length}`).join() : `${set.mates}x${set.avg}`; if (key === teamAt) return teamIs; teamAt = key;
   return teamIs = l.length ? l.map(([, x]) => foeSide(x.c, calc(x.c))) : foeTeam(Array.from({ length:whole(set.mates, 1, 12, 5) }, (_, i) => { const R = seeded(77 + i), r = foeRecipe({ kind:'sorcerer', idea:i * 3 }, R); r.shape = ['brute','caster','swift','tank','even'][i % 5]; return foeC(foeCook(r, whole(set.avg, 20, 3000, 90), { calm:true, id:'mate' + i })); })); }
 const oddsOf = new WeakMap(); function odds(f, T) { const b = foeB(f), n = f.now.length; let x = oddsOf.get(b); if (!x || x.T !== T || x.n !== n) oddsOf.set(b, x = { T, n, o:foeOdds(f, T) }); return x.o; } // the numbers stay the same object while only HP or notes change
@@ -4875,7 +4876,7 @@ const short1 = (f, n, o) => { const x = foeLeft(f, body1(f)); return o.ap > x.ap
 const ofNow = () => one(at === 'new' ? draft?.id : at);
 Object.assign(DO, {
   // ----- making one
-  fokind(k) { set.kind = k; set.idea = ''; keepSet(); draw(); }, fohow(k) { set.how = k; if (k === 'level' && !set.L) set.L = String(draft?.L ?? 100); keepSet(); recook(); if (k === 'level' && matchMedia('(pointer:fine)').matches) $('#fo-L')?.select(); }, fomate(k) { const all = players().map(x => x[0]), on = all.filter(x => !set.off.includes(x)); set.off = set.off.includes(k) ? set.off.filter(x => x !== k) : on.length > 1 ? [...set.off.filter(x => all.includes(x)), k] : set.off; if (on.length === 1 && on[0] === k) say('Somebody has to fight it.'); keepSet(); recook(); },
+  fokind(k) { set.kind = k; set.idea = ''; keepSet(); draw(); }, fohow(k) { set.how = k; if (k === 'level' && !set.L) set.L = String(draft?.L ?? 100); keepSet(); recook(); if (k === 'level' && matchMedia('(pointer:fine)').matches) $('#fo-L')?.select(); }, fomate(k) { const all = players(), on = near1(all).map(x => x[0]), but = l => l.filter(x => x !== k && all.some(y => y[0] === x)); if (!on.includes(k)) { set.off = but(set.off); set.on = [...but(set.on), k]; } else if (on.length > 1) { set.off = [...but(set.off), k]; set.on = but(set.on); } else say('Somebody has to fight it.'); keepSet(); recook(); },
   fon(v) { set.n = whole(set.n + +v, 1, FMAX.bodies, 1); keepSet(); recook(); }, fotimes(v) { set.times = +v; keepSet(); recook(); }, fomake() { make(players()); show1('new'); top1(); }, foname() { foePerson(draft.r); recook(); }, folook() { foeLooks(draft.r); recook(); }, foways() { foeWays(draft.r); recook(); }, focalm() { draft.calm = !draft.calm; recook(); },
   fokeep() { const f = foeClean(draft.f, draft.id); draft = null; put1(f.id, f, 100); say(`${f.name} is kept. Only you can see ${it(f) === 'it' ? 'it' : 'them'}.`); show1(f.id); }, fodrop() { draft = null; show1(''); },
   // ----- the list
